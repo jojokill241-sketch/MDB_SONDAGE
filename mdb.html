@@ -6,7 +6,6 @@
   <title>MDB.PROD - Administration & Dashboard</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    /* Styles spécifiques au Dashboard Admin */
     :root {
       --admin-sidebar-width: 260px;
       --admin-bg: #121212;
@@ -24,7 +23,6 @@
       min-height: 100vh;
     }
 
-    /* Modal de Mot de Passe pour Accès MDB Admin */
     .auth-overlay {
       position: fixed;
       inset: 0;
@@ -102,7 +100,6 @@
       background-color: #b71c1c;
     }
 
-    /* Enveloppe protégée du contenu */
     .protected-container {
       display: none;
       width: 100%;
@@ -113,7 +110,6 @@
       display: flex;
     }
 
-    /* Sidebar à gauche */
     .admin-sidebar {
       width: var(--admin-sidebar-width);
       background-color: #181818;
@@ -188,7 +184,6 @@
       background-color: #e53935;
     }
 
-    /* Main Content Area */
     .admin-content {
       margin-left: var(--admin-sidebar-width);
       flex: 1;
@@ -204,7 +199,6 @@
       padding-bottom: 15px;
     }
 
-    /* Cards Métriques */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -232,7 +226,6 @@
       color: #fff;
     }
 
-    /* Tableau / Classement */
     .dashboard-section {
       background-color: var(--admin-card-bg);
       border: 1px solid var(--admin-border);
@@ -289,7 +282,7 @@
 </head>
 <body>
 
-  <!-- Modal de Protection par Mot de Passe (Code : 1357) -->
+  <!-- Modal Accès Sécurisé -->
   <div id="auth-overlay" class="auth-overlay">
     <div class="auth-card">
       <h2>Accès Sécurisé</h2>
@@ -300,10 +293,8 @@
     </div>
   </div>
 
-  <!-- Conteneur protégé regroupant le Sidebar et le Contenu Principal -->
   <div id="protected-container" class="protected-container">
     
-    <!-- Barre latérale / Dashboard à gauche -->
     <aside class="admin-sidebar">
       <div>
         <a href="index.html" class="sidebar-brand">
@@ -316,13 +307,11 @@
 
         <ul class="sidebar-menu">
           <li><a href="#" class="active">📊 Dashboard</a></li>
-          <!-- Bouton pour accéder aux suggestions de thèmes -->
           <li><a href="chat.html">💬 Propositions de thèmes</a></li>
           <li><a href="index.html" target="_blank">🌐 Voir le site public ↗</a></li>
         </ul>
       </div>
 
-      <!-- Sub-zone de Réinitialisation Globale -->
       <div class="danger-zone-sidebar">
         <p style="font-size: 0.75rem; color: #888; margin-bottom: 10px;">ZONE DE DANGER</p>
         <button id="btn-global-reset" class="btn-reset-global">
@@ -331,7 +320,6 @@
       </div>
     </aside>
 
-    <!-- Zone de contenu principal -->
     <main class="admin-content">
       <header class="admin-header">
         <div>
@@ -341,7 +329,6 @@
         <div id="last-update" style="font-size: 0.85rem; color: #888;">Direct Firestore Active</div>
       </header>
 
-      <!-- Métriques Clés -->
       <section class="metrics-grid">
         <div class="metric-card">
           <h4>Total des Votes</h4>
@@ -357,7 +344,6 @@
         </div>
       </section>
 
-      <!-- Tableau du Classement des Thèmes -->
       <section class="dashboard-section">
         <h2>🏆 Classement en Temps Réel</h2>
         <table class="leaderboard-table">
@@ -380,7 +366,6 @@
   </div>
 
   <script>
-    // Gestion du Mot de Passe d'Accès
     const authOverlay = document.getElementById("auth-overlay");
     const protectedContainer = document.getElementById("protected-container");
     const accessPass = document.getElementById("access-pass");
@@ -407,18 +392,18 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { 
-      getFirestore, collection, onSnapshot, doc, updateDoc, getDocs, deleteDoc 
+      getFirestore, collection, onSnapshot, doc, getDocs, writeBatch, setDoc 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+    // Configuration Firebase pour coupdemain-adf04
     const firebaseConfig = {
-      apiKey: "AIzaSyDbDMR-oyeJwNNL6TSIMfO8YTIjijvxays",
-      authDomain: "coupdemain-2f67c.firebaseapp.com",
-      databaseURL: "https://coupdemain-2f67c-default-rtdb.firebaseio.com",
-      projectId: "coupdemain-2f67c",
-      storageBucket: "coupdemain-2f67c.firebasestorage.app",
-      messagingSenderId: "125578826567",
-      appId: "1:125578826567:web:f74a319d0544f4ef2cf262",
-      measurementId: "G-B5FCY22Y03"
+      apiKey: "AIzaSyCmXI-KkGijfe8Dhk0P134qhZtfDJdkSo0",
+      authDomain: "coupdemain-adf04.firebaseapp.com",
+      projectId: "coupdemain-adf04",
+      storageBucket: "coupdemain-adf04.firebasestorage.app",
+      messagingSenderId: "475200128300",
+      appId: "1:475200128300:web:491fc694377b2ff7f71889",
+      measurementId: "G-FJRW0DTWY7"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -430,12 +415,27 @@
     const leaderboardBody = document.getElementById("leaderboard-body");
     const btnGlobalReset = document.getElementById("btn-global-reset");
 
-    // 1. Écoute du nombre de votants uniques dans `user_votes`
+    const defaultThemes = [
+      { id: "theme1", name: "Thème 1 : Amour & Relations", votes: 0 },
+      { id: "theme2", name: "Thème 2 : Foi & Épreuves", votes: 0 },
+      { id: "theme3", name: "Thème 3 : Identité & Vocation", votes: 0 },
+      { id: "theme4", name: "Thème 4 : Sagesse & Vie quotidienne", votes: 0 }
+    ];
+
+    async function ensureThemesExist() {
+      const themesSnap = await getDocs(collection(db, "themes"));
+      if (themesSnap.empty) {
+        for (const t of defaultThemes) {
+          await setDoc(doc(db, "themes", t.id), { name: t.name, votes: 0 });
+        }
+      }
+    }
+    ensureThemesExist();
+
     onSnapshot(collection(db, "user_votes"), (snapshot) => {
       metricTotalVoters.textContent = `${snapshot.size} v. uniques`;
     });
 
-    // 2. Écoute en temps réel des thèmes pour le Dashboard
     onSnapshot(collection(db, "themes"), (snapshot) => {
       let totalVotes = 0;
       const themes = [];
@@ -444,17 +444,14 @@
         const data = docSnap.data();
         const votes = data.votes || 0;
         totalVotes += votes;
-        themes.push({ id: docSnap.id, ...data, votes });
+        themes.push({ id: docSnap.id, name: data.name || docSnap.id, votes });
       });
 
-      // Trier les thèmes du plus voté au moins voté
       themes.sort((a, b) => b.votes - a.votes);
 
-      // Mettre à jour les métriques
       metricTotalVotes.textContent = totalVotes;
       metricLeadingTheme.textContent = totalVotes > 0 ? themes[0].name : "Aucun";
 
-      // Remplir le tableau
       leaderboardBody.innerHTML = "";
       themes.forEach((theme, index) => {
         const percentage = totalVotes > 0 ? ((theme.votes / totalVotes) * 100).toFixed(1) : "0.0";
@@ -472,10 +469,8 @@
       });
     });
 
-    // 3. Logique du Reset Général
     btnGlobalReset.addEventListener("click", async () => {
-      const confirmation = confirm("⚠️ ATTENTION : Voulez-vous vraiment réinitialiser TOUS les votes à zéro ?\nCette action supprimera également tous les enregistrements de votes des utilisateurs.");
-      
+      const confirmation = confirm("⚠️ ATTENTION : Voulez-vous vraiment réinitialiser TOUS les votes à zéro ?");
       if (!confirmation) return;
 
       const securityCheck = prompt("Pour confirmer, tapez le mot : RESET");
@@ -488,18 +483,19 @@
         btnGlobalReset.disabled = true;
         btnGlobalReset.textContent = "Réinitialisation...";
 
-        // A. Remettre le compteur de chaque thème à zéro
+        const batch = writeBatch(db);
+
         const themesSnap = await getDocs(collection(db, "themes"));
-        for (const docSnap of themesSnap.docs) {
-          await updateDoc(doc(db, "themes", docSnap.id), { votes: 0 });
-        }
+        themesSnap.docs.forEach(docSnap => {
+          batch.update(doc(db, "themes", docSnap.id), { votes: 0 });
+        });
 
-        // B. Supprimer la liste des votes enregistrés des utilisateurs
         const votesSnap = await getDocs(collection(db, "user_votes"));
-        for (const docSnap of votesSnap.docs) {
-          await deleteDoc(doc(db, "user_votes", docSnap.id));
-        }
+        votesSnap.docs.forEach(docSnap => {
+          batch.delete(doc(db, "user_votes", docSnap.id));
+        });
 
+        await batch.commit();
         alert("✅ Tous les votes ont été remis à zéro avec succès !");
       } catch (e) {
         console.error("Erreur lors du reset :", e);
