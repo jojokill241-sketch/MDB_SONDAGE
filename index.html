@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MDB.PROD - Sondage de Contenu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <div class="header-title-box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="#d32f2f">
+        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </svg>
+      <span>VOTE POUR LE PROCHAIN CONTENU</span>
+    </div>
+    
+    <a href="mdb.html" class="logo-mdb-link" title="Aller sur la page MDB.PROD">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="#d32f2f">
+        <circle cx="12" cy="12" r="10" stroke="#d32f2f" stroke-width="2" fill="none"/>
+        <path d="M12 2a10 10 0 0 0-10 10h10V2z" fill="#d32f2f"/>
+      </svg>
+      <span>MDB.PROD</span>
+    </a>
+  </header>
+
+  <section class="hero">
+    <h1>AIDEZ-MOI À CHOISIR LE SUJET DE LA SEMAINE !</h1>
+    <p>Le thème avec le plus de votes sera le sujet de ma prochaine publication.</p>
+    <div class="timer-badge">Fin des votes dans : 2 jours 14 heures</div>
+  </section>
+
+  <!-- Zone du bouton de réinitialisation si déjà voté -->
+  <div id="reset-zone" class="reset-container" style="display: none;">
+    <button id="btn-reset-vote" class="btn-reset">🔄 Modifier mon vote</button>
+  </div>
+
+  <main class="grid-container" id="themes-container">
+    <!-- Chargement dynamique -->
+  </main>
+
+  <section class="idea-section">
+    <a href="chat.html" class="btn-idea">Une autre idée ? Proposez un thème !</a>
+  </section>
+
+  <footer>
+    <div class="chef-prod">chef prod : N.Sunray</div>
+    <div>Hébergé sur Firebase & GitHub Pages</div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.3.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.3.0/firebase-analytics.js";
+    import { 
+      getFirestore, doc, setDoc, deleteDoc, onSnapshot, updateDoc, increment, collection, getDocs, serverTimestamp 
+    } from "https://www.gstatic.com/firebasejs/11.3.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCmXI-KkGijfe8Dhk0P134qhZtfDJdkSo0",
+      authDomain: "coupdemain-adf04.firebaseapp.com",
+      projectId: "coupdemain-adf04",
+      storageBucket: "coupdemain-adf04.firebasestorage.app",
+      messagingSenderId: "475200128300",
+      appId: "1:475200128300:web:491fc694377b2ff7f71889",
+      measurementId: "G-FJRW0DTWY7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getFirestore(app);
+
+    // 1. Génération / Récupération de l'ID Visiteur unique
+    function getVisitorId() {
+      let id = localStorage.getItem("mdb_visitor_id");
+      if (!id) {
+        id = "visitor_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
+        localStorage.setItem("mdb_visitor_id", id);
+      }
+      return id;
+    }
+
+    const visitorId = getVisitorId();
+    let currentVotedThemeId = null;
+
+    // Icônes SVG associées aux thèmes
+    const emotionIcons = {
+      peur: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>',
+      hypersensibilite: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+      independance: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>',
+      calme: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M12 2a10 10 0 0 0-10 10h20a10 10 0 0 0-10-10zm-6 8a6 6 0 0 1 12 0z"/></svg>',
+      colere: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>',
+      exces_joie: '<svg class="card-icon" viewBox="0 0 24 24" fill="#d32f2f"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm-7.5 3a5 5 0 0 0 8 0"/></svg>'
+    };
+
+    // Configuration exacte des thèmes demandés
+    const initialThemes = [
+      { id: "peur", name: "LA PEUR", desc: "J'ai peur de la/le perdre" },
+      { id: "hypersensibilite", name: "HYPERSENSIBILITÉ", desc: "Je suis attentif(ve) à ses moindres gestes" },
+      { id: "independance", name: "INDÉPENDANCE", desc: "Besoin d'autonomie et de liberté" },
+      { id: "calme", name: "LE CALME", desc: "Sérénité et apaisement des pensées" },
+      { id: "colere", name: "LA COLÈRE", desc: "Émotions brutes et frustration" },
+      { id: "exces_joie", name: "EXCÈS DE JOIE", desc: "Enthousiasme débordant et célébration" }
+    ];
+
+    const themesContainer = document.getElementById("themes-container");
+    const resetZone = document.getElementById("reset-zone");
+    const btnReset = document.getElementById("btn-reset-vote");
+
+    // 2. Initialisation Firestore avec vérification et mise à jour des thèmes
+    async function initDB() {
+      try {
+        const snap = await getDocs(collection(db, "themes"));
+        
+        if (snap.empty) {
+          for (const t of initialThemes) {
+            await setDoc(doc(db, "themes", t.id), { name: t.name, desc: t.desc, votes: 0 });
+          }
+        } else {
+          const firstDoc = snap.docs[0].id;
+          const isOldConfig = !initialThemes.some(t => t.id === firstDoc);
+          
+          if (isOldConfig) {
+            for (const docSnap of snap.docs) {
+              await deleteDoc(doc(db, "themes", docSnap.id));
+            }
+            for (const t of initialThemes) {
+              await setDoc(doc(db, "themes", t.id), { name: t.name, desc: t.desc, votes: 0 });
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Erreur lors de l'initialisation Firestore :", e);
+      }
+    }
+    initDB();
+
+    // 3. Écoute du vote du visiteur actuel
+    onSnapshot(doc(db, "user_votes", visitorId), (docSnap) => {
+      if (docSnap.exists()) {
+        currentVotedThemeId = docSnap.data().votedTheme;
+      } else {
+        currentVotedThemeId = null;
+      }
+    });
+
+    // 4. Écoute dynamique des thèmes & recalcul des pourcentages
+    onSnapshot(collection(db, "themes"), (snapshot) => {
+      let totalVotes = 0;
+      const themesData = [];
+
+      snapshot.forEach(docSnap => {
+        const data = docSnap.data();
+        totalVotes += (data.votes || 0);
+        themesData.push({ id: docSnap.id, ...data });
+      });
+
+      renderCards(themesData, totalVotes);
+    });
+
+    function renderCards(themes, totalVotes) {
+      const hasVoted = currentVotedThemeId !== null;
+
+      resetZone.style.display = hasVoted ? "block" : "none";
+      themesContainer.innerHTML = "";
+
+      themes.forEach(theme => {
+        const votes = theme.votes || 0;
+        const percentage = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+        const iconSvg = emotionIcons[theme.id] || emotionIcons.peur;
+        const isSelected = currentVotedThemeId === theme.id;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <div class="card-header">
+              ${iconSvg}
+              <div class="card-title">
+                <h3>${escapeHtml(theme.name)}</h3>
+                <p>${escapeHtml(theme.desc)}</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="vote-info">
+              <button class="btn-vote" ${hasVoted ? 'disabled' : ''} data-id="${theme.id}">
+                ${isSelected ? '✔ VOTÉ' : 'VOTER'}
+              </button>
+              <div>
+                <strong>${votes} votes</strong> (${percentage}%)
+              </div>
+            </div>
+            <div class="progress-bg">
+              <div class="progress-bar" style="width: ${percentage}%"></div>
+            </div>
+          </div>
+        `;
+
+        const btn = card.querySelector(".btn-vote");
+        if (!hasVoted) {
+          btn.addEventListener("click", () => handleVote(theme.id));
+        }
+
+        themesContainer.appendChild(card);
+      });
+    }
+
+    // 5. Action de vote
+    async function handleVote(themeId) {
+      try {
+        await setDoc(doc(db, "user_votes", visitorId), {
+          votedTheme: themeId,
+          timestamp: serverTimestamp()
+        });
+
+        const themeRef = doc(db, "themes", themeId);
+        await updateDoc(themeRef, { votes: increment(1) });
+      } catch (e) {
+        console.error("Erreur lors du vote :", e);
+      }
+    }
+
+    // 6. Action d'annulation/modification du vote
+    btnReset.addEventListener("click", async () => {
+      if (!currentVotedThemeId) return;
+
+      try {
+        const oldThemeId = currentVotedThemeId;
+
+        await deleteDoc(doc(db, "user_votes", visitorId));
+
+        const themeRef = doc(db, "themes", oldThemeId);
+        await updateDoc(themeRef, { votes: increment(-1) });
+      } catch (e) {
+        console.error("Erreur lors de la réinitialisation :", e);
+      }
+    });
+
+    // Échappement des caractères HTML pour sécuriser l'affichage
+    function escapeHtml(text) {
+      if (!text) return "";
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
